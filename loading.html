@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>重返蛋岛 · 加载</title>
+  <link rel="stylesheet" href="./loading-assets/fonts.css">
+  <link rel="stylesheet" href="./loading-assets/loading.css">
+  <script defer src="./loading-assets/loading.js"></script>
+</head>
+<body>
+<iframe id="islandPage" title="重返蛋岛主页面" aria-hidden="true" tabindex="-1" inert allow="autoplay"></iframe>
+<section id="islandLoad" aria-label="蛋岛入场" aria-busy="true" data-phase="waiting">
+  <img id="islandLoadArt" src="./loading-assets/loading-art.webp" alt="" width="1672" height="941" fetchpriority="high">
+  <canvas id="islandLoadStars" aria-hidden="true"></canvas>
+  <div class="island-load-shade" aria-hidden="true"></div>
+  <div class="island-load-flare" aria-hidden="true"></div>
+  <div class="island-load-copy">
+    <h1 class="island-load-title"><img src="./loading-assets/loading-title.png" alt="重返蛋岛" width="2019" height="779"></h1>
+    <p class="island-load-artist">单依纯 · 纯妹妹 2.0</p>
+    <div class="island-load-meter">
+      <div id="islandLoadProgress" class="island-load-line" role="progressbar" aria-label="场馆加载进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+      <span id="islandLoadNumber" aria-hidden="true">0%</span>
+    </div>
+    <p id="islandLoadStatus" role="status" aria-live="polite">正在连接主场景…</p>
+    <button id="islandLoadRetry" type="button" hidden>重新载入</button>
+  </div>
+</section>
+<button id="islandLoadReplay" type="button" hidden>重播过渡</button>
+<noscript><p style="position:fixed;z-index:1001;bottom:0;color:white">请启用 JavaScript 后重新打开。</p></noscript>
+</body>
+</html>

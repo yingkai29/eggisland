@@ -1,0 +1,20 @@
+@font-face {
+  font-family: "OPPO Sans Light";
+  src: local("OPPOSans L"), local("OPPOSans-L"),
+       local("OPPO Sans Light"), local("OPlusSans3-Light");
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+}
+
+:root {
+  --island-font: "OPPO Sans Light", "Microsoft YaHei Light", "PingFang SC", system-ui, sans-serif;
+  font-family: var(--island-font);
+  font-weight: 300;
+  font-synthesis: none;
+}
+
+h1, h2, h3, strong, b, button, input, select, textarea {
+  font-family: var(--island-font);
+  font-weight: 300;
+}
