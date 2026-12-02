@@ -555,7 +555,13 @@ vec3 finaleSeatColor(vec3 p,float time,float variation) {
   float tone=.5+.5*cos(angle*3.+p.y*.149-time*.20+variation*.49);
   return mix(vec3(1.,.61,.14),vec3(1.,.85,.35),tone);
 }
-void main(){if(uKind==27.){
+void main(){if(uKind==32.){
+  float height=smoothstep(14.3,25.5,vP.y);
+  float section=atan(vP.z/39.8,vP.x/46.8);
+  float fold=.78+.22*cos(section*64.);
+  vec3 backing=mix(vec3(.026,.037,.053)*fold,vec3(.009,.012,.024),height);
+  gl_FragColor=vec4(backing*mix(.22,1.,uArrival.x),1.);return;
+}if(uKind==27.){
   float a=atan(vP.z/9.85,vP.x/12.4);
   float h=vP.y/12.;
   float pleat=32.*a+1.12*sin(4.*a+h*1.86)+.54*sin(7.*a-h*2.1);
@@ -1196,7 +1202,7 @@ const rainbow=[[1,.28,.45],[1,.65,.24],[.35,.75,1],[.65,.36,1],[.32,1,.65],[1,.8
  }
 
  // Materials and objects are built in the same world units as the walking surface.
- const scenery = {stone:[], foliage:[], housing:[], lamps:[]};
+ const scenery = {stone:[], foliage:[], housing:[], lamps:[], venueBacking:[]};
  const boulderZones = [];
  const fixtureHalos=[];
  const lanternRings = [
@@ -1333,10 +1339,29 @@ const rainbow=[[1,.28,.45],[1,.65,.24],[.35,.75,1],[.65,.36,1],[.32,1,.65],[1,.8
    });
  }
 
+ function buildVenueBacking() {
+   // The top row ends against a dark interior surround, with a folded canopy above it.
+   const tiers = [[14.3,1,[.027,.038,.053]], [21.5,1,[.015,.021,.034]],
+     [26,.97,[.009,.012,.024]], [29.5,.81,[.009,.012,.024]]];
+   const segments = 144;
+   const point = ([height,radius],angle) => [46.8*radius*Math.cos(angle),height,39.8*radius*Math.sin(angle)];
+   for(let band=0;band<tiers.length-1;band++) {
+     const lower=tiers[band], upper=tiers[band+1];
+     for(let i=0;i<segments;i++) {
+       const a=tau*i/segments, b=tau*(i+1)/segments;
+       const p=point(lower,a), q=point(lower,b), r=point(upper,a), s=point(upper,b);
+       triangle(scenery.venueBacking,p,r,q,[lower[2],upper[2],lower[2]]);
+       triangle(scenery.venueBacking,q,r,s,[lower[2],upper[2],upper[2]]);
+     }
+   }
+ }
+
  buildIslandScenery();
  buildLightingFixtures();
+ buildVenueBacking();
  const haloBuffer=gl?buf(new Float32Array(fixtureHalos)):null;
- const worldMaterials={stone:20,foliage:21,housing:22,lamps:23};
+ const worldMaterials={stone:20,foliage:21,housing:22,lamps:23,venueBacking:32};
+ const backstageOnly=new Set(['housing','lamps','venueBacking']);
  const dressedMeshes=Object.entries(scenery).map(([group,vertices])=>{
    const data=new Float32Array(vertices);
    return {group,data,buffer:gl?buf(data):null};
@@ -1344,7 +1369,7 @@ const rainbow=[[1,.28,.45],[1,.65,.24],[.35,.75,1],[.65,.36,1],[.32,1,.65],[1,.8
  Object.keys(scenery).forEach(group=>{scenery[group]=null});
  function drawScenery() {
    for(const {group,data,buffer} of dressedMeshes){
-     if(intro&&(group==='housing'||group==='lamps'))continue;
+     if(intro&&backstageOnly.has(group))continue;
      gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
      attrs(meshP,[['aPos',3,36,0],['aNormal',3,36,12],['aColor',3,36,24]]);
      u1(meshP,'uKind',worldMaterials[group]);
@@ -1353,7 +1378,7 @@ const rainbow=[[1,.28,.45],[1,.65,.24],[.35,.75,1],[.65,.36,1],[.32,1,.65],[1,.8
  }
  function drawSoftScenery(tris,project,w,h) {
    for(const {group,data} of dressedMeshes){
-     if((group==='housing'||group==='lamps')&&intro)continue;
+     if(intro&&backstageOnly.has(group))continue;
      addIslandTriangles(tris,project,data,group,9,w,h,group==='foliage'?3:1);
    }
  }
@@ -1676,8 +1701,10 @@ function stepOpening(now){
   arrival.audience=smoother((t-12.45)/4.25);
 }
 // Each pose is distance, pitch, target height and angular offset from the spectator.
+const venueOverview={d:34,p:.235,y:4.6};
+const venueStand={d:31,p:.19,y:3.65};
 const chapterFrames=[
-  [[1.65,33,.202,6.6,.30],[3.3,30,.194,6.55,.27],[6.50,27,.175,6.10,.20],
+  [[1.65,31.5,.188,6.6,.30],[3.3,29,.180,6.55,.27],[6.50,26.5,.166,6.10,.20],
     [8.78,24.5,.144,5.08,.14],[11.65,14.4,.051,3.22,.060],[12.68,14.4,.051,3.22,.060]],
   [[3.25,22.6,.105,3.46,.27],[4.78,15.5,.055,2.94,.39],[7.15,14.6,.068,2.98,.49]],
   [[2.35,23.2,.115,5.25,-.085],[6.85,13.9,.18,3.28,-.31],[9.25,13.35,.155,3.16,-.39]]
@@ -1807,7 +1834,7 @@ function returnToOverview(now,hold=0,duration=3250){
   target[1]+=stageLift*(audienceLiftTrack(view)-audienceLiftTrack('overview'));
   setView('overview',true);
   lastAudienceView='overview';
-  const end=[39,.325,4.0,yaw+.115];
+  const end=[venueOverview.d,venueOverview.p,venueOverview.y,yaw+.08];
   if(reduceMotion.matches){
     [dist,pitch,target[1]]=end;
     return;
@@ -1863,8 +1890,9 @@ function frameFinaleShot(now){
 
  function smoother(value){const t=Math.max(0,Math.min(1,value));return t*t*t*(t*(t*6-15)+10);}
  function desiredLens(){
-   if(view!=='island')return .83;
    const aspect=cv.clientWidth/Math.max(1,cv.clientHeight);
+   if(intro||view==='portrait')return .83;
+   if(view!=='island')return (view==='overview'?.92:.83)+.22*smoother((1.2-aspect)/.6);
    return Math.min(1.62,1.30+.24*Math.max(0,1.6-aspect))+roamZoom;
  }
  function cameraLens(){
@@ -1872,8 +1900,14 @@ function frameFinaleShot(now){
    const mix=smoother((performance.now()-cameraBlend.at)/cameraBlend.duration);
    return cameraBlend.lens+(desiredLens()-cameraBlend.lens)*mix;
  }
+ function keepCameraInsideVenue(eye){
+   const seatingLimit=Math.hypot(eye[0]/37,eye[2]/33.5);
+   const scale=1/Math.max(1,seatingLimit);
+   return [eye[0]*scale,Math.min(14.4,eye[1]),eye[2]*scale];
+ }
  function camera(){
-   const [eye,target]=rawCamera();
+   const [rawEye,target]=rawCamera();
+   const eye=intro||view==='island'?rawEye:keepCameraInsideVenue(rawEye);
    if(!cameraBlend)return [eye,target];
    const {from,at,duration}=cameraBlend;
    const u=smoother((performance.now()-at)/duration);
@@ -1885,7 +1919,8 @@ function frameFinaleShot(now){
    const [yaw0,pitch0]=angles(...from), [yaw1,pitch1]=angles(eye,target);
    const difference=Math.atan2(Math.sin(yaw1-yaw0),Math.cos(yaw1-yaw0));
    const y=yaw0+difference*u, p=pitch0+(pitch1-pitch0)*u;
-   return [origin,[origin[0]+Math.sin(y)*Math.cos(p),origin[1]+Math.sin(p),origin[2]+Math.cos(y)*Math.cos(p)]];
+   const bounded=intro?origin:keepCameraInsideVenue(origin);
+   return [bounded,[bounded[0]+Math.sin(y)*Math.cos(p),bounded[1]+Math.sin(p),bounded[2]+Math.cos(y)*Math.cos(p)]];
  }
  function glideFrom(from,lens,duration){
    if(!reduceMotion.matches)cameraBlend={from:from.map(p=>[...p]),lens,at:performance.now(),duration};
@@ -1932,7 +1967,9 @@ function frameFinaleShot(now){
      setView('overview');goal=null;cameraBlend=null;
    }
    const k=smoother((u-.43)/.57);
-   dist=21.5+(39.0-21.5)*k;pitch=.095+(.315-.095)*k;target[1]=4.65+(4.1-4.65)*k;
+   dist=21.5+(venueOverview.d-21.5)*k;
+   pitch=.095+(venueOverview.p-.095)*k;
+   target[1]=4.65+(venueOverview.y-4.65)*k;
    veil.style.opacity=String(.8*(1-smoother((u-.44)/.33)));
    if(u<1)return;
    portal=null;window.islandGate=-1;veil.style.opacity='0';document.body.classList.remove('entering');document.body.classList.remove('clear-opening');
@@ -2034,7 +2071,7 @@ function setOrbit(on){auto=on;orbitEase=0;}
    });
    if(walking){if(previous!==v){beginWalk();ridingOpening=arrival.active&&Math.hypot(walk[0],walk[2])<1.15;}goal=null;$('#status').textContent='登岛环游 · 小纯的站位';return;}
    if(v==='portrait'){yaw=0;goal={p:.022,d:4.15,y:2.99};$('#status').textContent='小纯特写 · Q 版饭制角色';return;}
-   goal=keepPose?null:{overview:{p:.34,d:40,y:4.1},floor:{p:.085,d:17.8,y:2.44},stand:{p:.24,d:34,y:2.8}}[v];
+   goal=keepPose?null:{overview:venueOverview,floor:{p:.085,d:17.8,y:2.44},stand:venueStand}[v];
    $('#status').textContent=gl?'实时 3D 场馆 · 360° 可探索':'兼容模式 · 实时三维漫游';
  }
 function setScene(m){
